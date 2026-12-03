@@ -74,7 +74,7 @@ internal sealed class ModCopier(Config config) {
 		return true;
 	}
 
-	private string? DetermineTargetModName() {
+	internal string? DetermineTargetModName() {
 		string? targetName = null;
 		foreach (var option in config.Options) {
 			var value = option.GetValue();
@@ -186,6 +186,8 @@ internal sealed class ModCopier(Config config) {
 			var dateTimeOffset = new DateTimeOffset(DateTime.UtcNow);
 			string unixTimeMilliSeconds = dateTimeOffset.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture);
 
+			using var transaction = dbContext.Database.BeginTransaction();
+
 			DeactivateCurrentPlayset(dbContext);
 
 			// Check if a playset with the same name already exists.
@@ -203,6 +205,7 @@ internal sealed class ModCopier(Config config) {
 
 			AddModsToPlayset(targetModName, destModFolder, gameDocsDirectory, dbContext, playsetId);
 
+			transaction.Commit();
 			logger.Notice("Successfully set up playset.");
 		} catch (Exception e) {
 			logger.Error(e);

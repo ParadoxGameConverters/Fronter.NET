@@ -41,16 +41,34 @@ internal static class UpdateChecker {
 			}
 
 			var latestReleaseCommitId = await response.Content.ReadAsStringAsync();
-			latestReleaseCommitId = latestReleaseCommitId.Trim();
 
 			using var commitIdFileReader = new StreamReader(commitIdFilePath);
-			var localCommitId = (await commitIdFileReader.ReadLineAsync())?.Trim();
+			var localCommitId = (await commitIdFileReader.ReadLineAsync()) ?? string.Empty;
 
-			return localCommitId is not null && !localCommitId.Equals(latestReleaseCommitId);
+			return IsNewerCommit(localCommitId, latestReleaseCommitId);
 		} catch (Exception e) {
 			Logger.Warn($"Failed to get commit id from \"{commitIdUrl}\"; {e}!");
 			return false;
 		}
+	}
+
+	/// <summary>
+	/// Returns true when the remote commit ID differs from the local one and both look like valid commit hashes.
+	/// Non-hex remote values (HTML error pages, captive portals, etc.) are treated as "no information" and return false.
+	/// </summary>
+	internal static bool IsNewerCommit(string localCommitId, string remoteCommitId) {
+		var remote = remoteCommitId.Trim();
+		if (remote.Length == 0) {
+			return false;
+		}
+		foreach (char c in remote) {
+			if (!char.IsAsciiHexDigit(c)) {
+				Logger.Debug("Published commit id is not a commit id, ignoring it.");
+				return false;
+			}
+		}
+		var local = localCommitId.Trim();
+		return local.Length > 0 && !string.Equals(local, remote, StringComparison.OrdinalIgnoreCase);
 	}
 
 	public static async Task<UpdateInfoModel> GetAvailableSemverUpdateInfo(string converterName, string converterFolder, HttpClient? httpClient = null) {

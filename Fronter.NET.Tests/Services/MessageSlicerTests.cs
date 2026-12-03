@@ -50,4 +50,97 @@ public class MessageSlicerTests {
 		Assert.Null(logLine.Level);
 		Assert.Equal(message, logLine.Message);
 	}
+
+	[Fact]
+	public void StandardLineIsSlicedIntoTimestampLevelAndMessage() {
+		var logLine = MessageSlicer.SliceMessage("2026-12-03 11:00:00 [WARNING] Province 12 has no owner.");
+
+		Assert.Equal("2026-12-03 11:00:00", logLine.Timestamp.ToString("yyyy-MM-dd HH:mm:ss"));
+		Assert.Equal(Level.Warn, logLine.Level);
+		Assert.Equal("Province 12 has no owner.", logLine.Message);
+	}
+
+	[Theory]
+	[InlineData("2026-12-03 11:00:00 [INFO] x", "INFO")]
+	[InlineData("2026-12-03 11:00:00 [WARNING] x", "WARN")]
+	[InlineData("2026-12-03 11:00:00 [WARN] x", "WARN")]
+	[InlineData("2026-12-03 11:00:00 [ERROR] x", "ERROR")]
+	[InlineData("2026-12-03 11:00:00 [NOTICE] x", "NOTICE")]
+	[InlineData("2026-12-03 11:00:00 [DEBUG] x", "DEBUG")]
+	public void EveryLogLevelIsRecognized(string message, string expectedLevelName) {
+		var logLine = MessageSlicer.SliceMessage(message);
+		Assert.NotNull(logLine.Level);
+		Assert.Equal(expectedLevelName, logLine.Level.Name);
+	}
+
+	[Fact]
+	public void UnknownLevelIsTreatedAsDebug() {
+		var logLine = MessageSlicer.SliceMessage("2026-12-03 11:00:00 [CHATTER] x");
+		Assert.Equal(Level.Debug, logLine.Level);
+	}
+
+	[Fact]
+	public void PaddedLevelIsTolerated() {
+		// commonItems right-aligns the level: "    [ERROR]", "   [NOTICE]", "     [INFO]".
+		var logLine = MessageSlicer.SliceMessage("2026-12-03 11:00:00    [ERROR] Boom.");
+
+		Assert.Equal(Level.Error, logLine.Level);
+		Assert.Equal("Boom.", logLine.Message);
+	}
+
+	[Fact]
+	public void VersionDumpIsKeptVerbatim() {
+		const string input = "************ Converter v1.0 [built 2026-12-03] ************";
+		var logLine = MessageSlicer.SliceMessage(input);
+
+		// No timestamp in source → level is null (inherits from previous in the log grid)
+		Assert.Null(logLine.Level);
+		Assert.Equal(input, logLine.Message);
+	}
+
+	[Fact]
+	public void ForeignLineIsKeptVerbatim() {
+		const string input = "Exception in thread main [java.lang.NullPointerException]";
+		var logLine = MessageSlicer.SliceMessage(input);
+
+		Assert.Null(logLine.Level);
+		Assert.Equal(input, logLine.Message);
+	}
+
+	[Fact]
+	public void UnclosedBracketIsKeptVerbatim() {
+		const string input = "2026-12-03 11:00:00 [ERROR something broke";
+		var logLine = MessageSlicer.SliceMessage(input);
+
+		Assert.Null(logLine.Level);
+		Assert.Equal(input, logLine.Message);
+	}
+
+	[Fact]
+	public void LevelWithoutMessageDoesNotCrash() {
+		var logLine = MessageSlicer.SliceMessage("2026-12-03 11:00:00 [INFO]");
+
+		Assert.Equal(Level.Info, logLine.Level);
+		Assert.Equal(string.Empty, logLine.Message);
+	}
+
+	[Fact]
+	public void LevelWithoutSpaceBeforeMessageKeepsWholeMessage() {
+		var logLine = MessageSlicer.SliceMessage("2026-12-03 11:00:00 [NOTICE]Done.");
+
+		Assert.Equal("Done.", logLine.Message);
+	}
+
+	[Fact]
+	public void CarriageReturnIsStripped() {
+		Assert.Equal("Windows line.", MessageSlicer.SliceMessage("2026-12-03 11:00:00 [INFO] Windows line.\r").Message);
+		Assert.Equal("not standard", MessageSlicer.SliceMessage("not standard\r").Message);
+	}
+
+	[Fact]
+	public void EmptyLineYieldsEmptyMessage() {
+		var logLine = MessageSlicer.SliceMessage(string.Empty);
+
+		Assert.Equal(string.Empty, logLine.Message);
+	}
 }
