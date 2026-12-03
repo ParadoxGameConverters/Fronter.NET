@@ -53,7 +53,7 @@ internal static class UpdateChecker {
 	}
 
 	/// <summary>
-	/// Returns true when the remote commit ID differs from the local one and both look like valid commit hashes.
+	/// Returns true when the remote commit ID differs from the local one, the local one is non-empty, and the remote value looks like a commit hash.
 	/// Non-hex remote values (HTML error pages, captive portals, etc.) are treated as "no information" and return false.
 	/// </summary>
 	internal static bool IsNewerCommit(string localCommitId, string remoteCommitId) {
