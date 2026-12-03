@@ -11,14 +11,23 @@ internal static class MessageSlicer {
     private static readonly ILog logger = LogManager.GetLogger("Frontend");
 
     public static LogLine SliceMessage(string message) {
-        ReadOnlySpan<char> span = message.AsSpan();
+    	// Strip trailing \r and \n (Windows CRLF or bare \r from tailed logs)
+    	message = message.TrimEnd('\r', '\n');
+
+    	ReadOnlySpan<char> span = message.AsSpan();
 
         int posOpen = span.IndexOf('[');
-        int posClose = span.IndexOf(']');
+        if (posOpen < 0) {
+    		return new LogLine(DateTime.Now, level: null, message);
+    	}
 
-        if (posOpen < 0 || posOpen > posClose) {
+    	// Search for ] starting from posOpen, not from the start of the string,
+    	// to avoid matching a ] that precedes the opening bracket.
+    	int posCloseRelative = span[posOpen..].IndexOf(']');
+    	if (posCloseRelative < 0) {
 			return new LogLine(DateTime.Now, level: null, message);
 		}
+    	int posClose = posOpen + posCloseRelative;
 
         ReadOnlySpan<char> timestampSpan = span[..posOpen].Trim();
 		DateTime timestamp;
@@ -35,10 +44,12 @@ internal static class MessageSlicer {
 		var levelSpan = span.Slice(posOpen + 1, posClose - posOpen - 1);
 		Level? level = GetLogLevel(levelSpan);
 
-		string msg = string.Empty;
-		if (message.Length >= posClose + 2) {
-			msg = message[(posClose + 2)..];
+    	// Message follows ] and an optional single space.
+    	int msgStart = posClose + 1;
+    	if (msgStart < message.Length && message[msgStart] == ' ') {
+    		msgStart++;
 		}
+    	string msg = msgStart < message.Length ? message[msgStart..] : string.Empty;
 
         return new LogLine(timestamp, level, msg);
 	}
