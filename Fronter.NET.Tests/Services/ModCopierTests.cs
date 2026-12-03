@@ -192,6 +192,88 @@ public class ModCopierTests {
 		createTableCommand.ExecuteNonQuery();
 	}
 
+	private static void CreateDbWithActivePlaysetButNoPlaysetsMods(string dbPath) {
+		CreateLauncherDbWithoutCoverColumns(dbPath);
+		using var connection = new SqliteConnection($"Data Source={dbPath};Pooling=False");
+		connection.Open();
+		var cmd = connection.CreateCommand();
+		cmd.CommandText = "DROP TABLE \"playsets_mods\";";
+		cmd.ExecuteNonQuery();
+		cmd.CommandText = """
+			INSERT INTO playsets(id, name, isActive, createdOn, isRemoved, hasNotApprovedChanges, state, author, subscribersCount, ratingsCount, description, offDisk, owned)
+			VALUES ('existing-id', 'My usual mods', 1, '1234567890000', 0, 0, 'private', '', 0, 0, '', 0, 1);
+			""";
+		cmd.ExecuteNonQuery();
+	}
+
+	[Fact]
+	public void SetUpPlayset_RollsBackOnPartialFailure() {
+		// A DB without the playsets_mods table: the playset insert succeeds, but linking the mod fails.
+		// With a transaction the whole operation must be rolled back — no orphan playset row and the
+		// original active playset must remain active.
+		var tempDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+		var gameDocsDir = Path.Combine(tempDir, "docs");
+		var targetGameModsDir = Path.Combine(gameDocsDir, "mod");
+		var converterDir = Path.Combine(tempDir, "converter");
+		Directory.CreateDirectory(targetGameModsDir);
+		Directory.CreateDirectory(converterDir);
+
+		try {
+			var config = new Config();
+			SetConverterFolder(config, converterDir);
+			var targetGameFolder = config.RequiredFolders.First(f =>
+				string.Equals(f.Name, "targetGameModPath", StringComparison.OrdinalIgnoreCase));
+			targetGameFolder.Value = targetGameModsDir;
+
+			var dbPath = Path.Combine(gameDocsDir, "launcher-v2.sqlite");
+			CreateDbWithActivePlaysetButNoPlaysetsMods(dbPath);
+
+			var modCopier = new ModCopier(config);
+			InvokeSetUpPlayset(modCopier, targetGameModsDir, "MyMod", targetGameModsDir);
+
+			using var connection = new SqliteConnection($"Data Source={dbPath};Pooling=False");
+			connection.Open();
+
+			var countCmd = connection.CreateCommand();
+			countCmd.CommandText = "SELECT COUNT(*) FROM playsets WHERE name != 'My usual mods'";
+			Assert.Equal(0L, countCmd.ExecuteScalar());
+
+			var activeCmd = connection.CreateCommand();
+			activeCmd.CommandText = "SELECT isActive FROM playsets WHERE name = 'My usual mods'";
+			Assert.Equal(1L, activeCmd.ExecuteScalar());
+		} finally {
+			SqliteConnection.ClearAllPools();
+			Cleanup(tempDir);
+		}
+	}
+
+	[Fact]
+	public void SetUpPlayset_DoesNotThrowWithCorruptDatabase() {
+		var tempDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+		var gameDocsDir = Path.Combine(tempDir, "docs");
+		var targetGameModsDir = Path.Combine(gameDocsDir, "mod");
+		var converterDir = Path.Combine(tempDir, "converter");
+		Directory.CreateDirectory(targetGameModsDir);
+		Directory.CreateDirectory(converterDir);
+
+		try {
+			var config = new Config();
+			SetConverterFolder(config, converterDir);
+			var targetGameFolder = config.RequiredFolders.First(f =>
+				string.Equals(f.Name, "targetGameModPath", StringComparison.OrdinalIgnoreCase));
+			targetGameFolder.Value = targetGameModsDir;
+
+			File.WriteAllText(Path.Combine(gameDocsDir, "launcher-v2.sqlite"), "this is not a database");
+
+			var modCopier = new ModCopier(config);
+			// Must not throw; the error is logged internally.
+			InvokeSetUpPlayset(modCopier, targetGameModsDir, "MyMod", targetGameModsDir);
+		} finally {
+			SqliteConnection.ClearAllPools();
+			Cleanup(tempDir);
+		}
+	}
+
 	private static OrderedDictionary<string, string> InvokeLoadPlaysetInfo(ModCopier modCopier) {
 		var method = typeof(ModCopier).GetMethod("LoadPlaysetInfo", BindingFlags.Instance | BindingFlags.NonPublic);
 		Assert.NotNull(method);
@@ -211,5 +293,73 @@ public class ModCopierTests {
 		}
 
 		Directory.Delete(path, recursive: true);
+	}
+}
+
+public class DetermineTargetModNameTests {
+	[Fact]
+	public void ModIsNamedAfterOutputNameOption() {
+		var config = new Config();
+		var outputNameOption = config.Options.First(o => o.Name == "output_name");
+		outputNameOption.SetValue("My World-1");
+
+		var modCopier = new ModCopier(config);
+		Assert.Equal("My_World_1", modCopier.DetermineTargetModName());
+	}
+
+	[Fact]
+	public void ModIsNamedAfterSaveGameStem() {
+		var tempDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+		Directory.CreateDirectory(Path.Combine(tempDir, "saves"));
+		var saveFile = Path.Combine(tempDir, "saves", "Croatia 1444-11-11.eu5");
+		File.WriteAllText(saveFile, string.Empty);
+
+		try {
+			var config = new Config();
+			var outputNameOption = config.Options.First(o => o.Name == "output_name");
+			outputNameOption.SetValue(string.Empty);
+			config.RequiredFiles.First(f => f.Name == "SaveGame").Value = saveFile;
+
+			var modCopier = new ModCopier(config);
+			Assert.Equal("Croatia_1444_11_11", modCopier.DetermineTargetModName());
+		} finally {
+			if (Directory.Exists(tempDir)) {
+				Directory.Delete(tempDir, recursive: true);
+			}
+		}
+	}
+
+	[Fact]
+	public void NoNameWithoutOutputNameOrSave() {
+		var config = new Config();
+		var outputNameOption = config.Options.First(o => o.Name == "output_name");
+		outputNameOption.SetValue(string.Empty);
+		config.RequiredFiles.First(f => f.Name == "SaveGame").Value = string.Empty;
+
+		var modCopier = new ModCopier(config);
+		Assert.Null(modCopier.DetermineTargetModName());
+	}
+
+	[Fact]
+	public void NoNameWhenSaveIsGone() {
+		var tempDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+		Directory.CreateDirectory(tempDir);
+		var saveFile = Path.Combine(tempDir, "gone.eu5");
+		File.WriteAllText(saveFile, string.Empty); // create so the value setter accepts it
+
+		try {
+			var config = new Config();
+			var outputNameOption = config.Options.First(o => o.Name == "output_name");
+			outputNameOption.SetValue(string.Empty);
+			config.RequiredFiles.First(f => f.Name == "SaveGame").Value = saveFile;
+			File.Delete(saveFile); // remove so DetermineTargetModName sees a gone save
+
+			var modCopier = new ModCopier(config);
+			Assert.Null(modCopier.DetermineTargetModName());
+		} finally {
+			if (Directory.Exists(tempDir)) {
+				Directory.Delete(tempDir, recursive: true);
+			}
+		}
 	}
 }

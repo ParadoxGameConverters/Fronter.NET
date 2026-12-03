@@ -341,3 +341,29 @@ public class UpdateCheckerTests {
 		}
 	}
 }
+
+public class IsNewerCommitTests {
+	[Fact]
+	public void DifferentCommitMeansUpdate() {
+		Assert.True(UpdateChecker.IsNewerCommit("0f1e2d3c", "a1b2c3d4"));
+	}
+
+	[Fact]
+	public void SameCommitMeansNoUpdate() {
+		Assert.False(UpdateChecker.IsNewerCommit("a1b2c3d4", "a1b2c3d4\n"));
+		Assert.False(UpdateChecker.IsNewerCommit(" a1b2c3d4\r\n", "a1b2c3d4"));
+	}
+
+	[Fact]
+	public void UselessAnswersMeanNoUpdate() {
+		Assert.False(UpdateChecker.IsNewerCommit("a1b2c3d4", string.Empty));
+		Assert.False(UpdateChecker.IsNewerCommit("a1b2c3d4", " \n"));
+		Assert.False(UpdateChecker.IsNewerCommit("a1b2c3d4", "<!DOCTYPE html><title>404</title>"));
+	}
+
+	[Fact]
+	public void EmptyLocalCommitIdMeansNoUpdate() {
+		Assert.False(UpdateChecker.IsNewerCommit(string.Empty, "a1b2c3d4"));
+		Assert.False(UpdateChecker.IsNewerCommit("   ", "a1b2c3d4"));
+	}
+}
