@@ -79,7 +79,7 @@
         <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
         <PackageReference Include="Mono.Posix.NETStandard" Version="1.0.0" />
         <PackageReference Include="Notification.Avalonia" Version="2.2.0" />
-        <PackageReference Include="PGCG.commonItems" Version="23.3.1" />
+        <PackageReference Include="PGCG.commonItems" Version="23.3.2" />
         <PackageReference Include="Roslynator.Analyzers" Version="5.0.1">
           <PrivateAssets>all</PrivateAssets>
           <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
