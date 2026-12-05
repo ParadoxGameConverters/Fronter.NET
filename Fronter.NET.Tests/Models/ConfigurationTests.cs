@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using Xunit;
 namespace Fronter.Tests.Models;
 
@@ -275,5 +276,96 @@ public class ConfigurationTests {
 		var playset = Assert.Single(config.AutoLocatedPlaysets);
 		Assert.Equal("00000000-0000-0000-0000-000000000001", playset.Id);
 		Assert.Equal("test playset", playset.Name);
+	}
+
+	[Fact]
+	public void MissingModFolderIsMadeWhenTheGameDocumentsFolderExists() {
+		// EU5 doesn't make Documents/Paradox Interactive/Europa Universalis V/mod until a mod is installed.
+		var tempRoot = Path.Combine(Path.GetTempPath(), "Fronter.Tests", Guid.NewGuid().ToString("N"));
+		var documentsDir = Path.Combine(tempRoot, "documents");
+		var gameDocumentsDir = Path.Combine(documentsDir, "Paradox Interactive", "Europa Universalis V");
+		Directory.CreateDirectory(gameDocumentsDir);
+
+		try {
+			var config = CreateConfigWithRequiredFolder("""
+				name = targetGameModPath
+				searchPathType = windowsUsersFolder
+				searchPath = "Paradox Interactive/Europa Universalis V/mod"
+				""");
+			var folder = config.RequiredFolders[0];
+
+			InitializeFolders(config, documentsDir);
+
+			var expectedPath = Path.Combine(gameDocumentsDir, "mod");
+			Assert.True(Directory.Exists(expectedPath));
+			Assert.Equal(Path.GetFullPath(expectedPath), Path.GetFullPath(folder.Value));
+		} finally {
+			if (Directory.Exists(tempRoot)) {
+				Directory.Delete(tempRoot, recursive: true);
+			}
+		}
+	}
+
+	[Fact]
+	public void ModFolderIsNotMadeForAGameThatWasNeverStarted() {
+		var tempRoot = Path.Combine(Path.GetTempPath(), "Fronter.Tests", Guid.NewGuid().ToString("N"));
+		var documentsDir = Path.Combine(tempRoot, "documents");
+		Directory.CreateDirectory(documentsDir);
+
+		try {
+			var config = CreateConfigWithRequiredFolder("""
+				name = targetGameModPath
+				searchPathType = windowsUsersFolder
+				searchPath = "Paradox Interactive/Europa Universalis V/mod"
+				""");
+			var folder = config.RequiredFolders[0];
+
+			InitializeFolders(config, documentsDir);
+
+			Assert.Equal(string.Empty, folder.Value);
+			Assert.False(Directory.Exists(Path.Combine(documentsDir, "Paradox Interactive")));
+		} finally {
+			if (Directory.Exists(tempRoot)) {
+				Directory.Delete(tempRoot, recursive: true);
+			}
+		}
+	}
+
+	[Fact]
+	public void OnlyTheTargetModFolderIsEverMade() {
+		var tempRoot = Path.Combine(Path.GetTempPath(), "Fronter.Tests", Guid.NewGuid().ToString("N"));
+		var documentsDir = Path.Combine(tempRoot, "documents");
+		var ck3DocumentsDir = Path.Combine(documentsDir, "Paradox Interactive", "Crusader Kings III");
+		Directory.CreateDirectory(ck3DocumentsDir);
+
+		try {
+			var config = CreateConfigWithRequiredFolder("""
+				name = CK3ModsDirectory
+				searchPathType = windowsUsersFolder
+				searchPath = "Paradox Interactive/Crusader Kings III/mod"
+				""");
+			var folder = config.RequiredFolders[0];
+
+			InitializeFolders(config, documentsDir);
+
+			Assert.Equal(string.Empty, folder.Value);
+			Assert.False(Directory.Exists(Path.Combine(ck3DocumentsDir, "mod")));
+		} finally {
+			if (Directory.Exists(tempRoot)) {
+				Directory.Delete(tempRoot, recursive: true);
+			}
+		}
+	}
+
+	private static Config CreateConfigWithRequiredFolder(string requiredFolderDefinition) {
+		var config = new Config(Path.Combine(Path.GetTempPath(), "Fronter.Tests", Guid.NewGuid().ToString("N")));
+		config.RequiredFolders.Add(new RequiredFolder(new BufferedReader(requiredFolderDefinition), config));
+		return config;
+	}
+
+	private static void InitializeFolders(Config config, string documentsDir) {
+		var method = typeof(Config).GetMethod("InitializeFolders", BindingFlags.Instance | BindingFlags.NonPublic);
+		Assert.NotNull(method);
+		method.Invoke(config, new object[] { documentsDir });
 	}
 }
