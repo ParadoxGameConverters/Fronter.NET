@@ -16,13 +16,13 @@ using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
-using System.Reactive;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -58,7 +58,7 @@ internal sealed class MainWindowViewModel : ViewModelBase {
 	// Conversion control
 	private CancellationTokenSource? conversionCts;
 	
-	public ReactiveCommand<Unit, Unit> CancelConversionCommand { get; }
+	public ReactiveCommand<RxVoid, RxVoid> CancelConversionCommand { get; }
 
 	internal Config Config { get; }
 
@@ -120,9 +120,9 @@ internal sealed class MainWindowViewModel : ViewModelBase {
 
 	#region Reactive commands
 
-	public ReactiveCommand<string, Unit> ToggleLogFilterLevelCommand { get; }
-	public ReactiveCommand<string, Unit> SetLanguageCommand { get; }
-	public ReactiveCommand<string, Unit> SetThemeCommand { get; }
+	public ReactiveCommand<string, RxVoid> ToggleLogFilterLevelCommand { get; }
+	public ReactiveCommand<string, RxVoid> SetLanguageCommand { get; }
+	public ReactiveCommand<string, RxVoid> SetThemeCommand { get; }
 
 	#endregion
 
@@ -312,8 +312,8 @@ internal sealed class MainWindowViewModel : ViewModelBase {
 				Icon = Icon.Info,
 				ContentTitle = loc.Translate("NEW_VERSION_TITLE"),
 				ContentHeader = loc.Translate("NEW_VERSION_HEADER"),
-				ContentMessage = MarkdownPlainTextRenderer.Render(msgBody), // We need to render markdown to plain text until `Markdown = true` is re-enabled.
-				// Markdown = true, // disabled until this PR is merged and Markdown.Avalonia is updated: https://github.com/whistyun/Markdown.Avalonia/pull/154
+				ContentMessage = msgBody,
+				Markdown = true,
 				ButtonDefinitions = [
 					new() {Name = updateNowStr, IsDefault = true},
 					new() {Name = maybeLaterStr, IsCancel = true},
