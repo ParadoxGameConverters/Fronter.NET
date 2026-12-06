@@ -180,6 +180,10 @@ internal sealed class Config {
 
 			if (folder.SearchPathType.Equals("windowsUsersFolder")) {
 				initialValue = Path.Combine(documentsDir, folder.SearchPath);
+
+				// Some games (EU5) don't make their mod folder until a mod is installed.
+				// If the game's documents folder is there, we make it.
+				TryMakeTargetGameModFolder(folder, initialValue);
 			} else if (folder.SearchPathType.Equals("storeFolder")) {
 				string? possiblePath = null;
 				if (uint.TryParse(folder.SteamGameId, out uint steamId)) {
@@ -204,6 +208,20 @@ internal sealed class Config {
 			if (Directory.Exists(initialValue)) {
 				folder.Value = initialValue;
 			}
+		}
+	}
+
+	private static void TryMakeTargetGameModFolder(RequiredFolder folder, string folderPath) {
+		if (!folder.Name.Equals("targetGameModPath", StringComparison.OrdinalIgnoreCase) ||
+			Directory.Exists(folderPath) ||
+			!Directory.Exists(Path.GetDirectoryName(folderPath))) {
+			return;
+		}
+
+		try {
+			Directory.CreateDirectory(folderPath);
+		} catch (Exception e) {
+			logger.Warn($"Could not create folder \"{folderPath}\".", e);
 		}
 	}
 

@@ -174,6 +174,18 @@ internal sealed class ModCopier(Config config) {
 			logger.Warn($"Couldn't get parent directory of \"{targetModsDirectory}\".");
 			return;
 		}
+
+		string playsetName = $"{config.Name}: {targetModName}";
+		if (PlaysetManager.TargetsEU5(config.Name, config.TargetGame)) {
+			logger.Notice("Enabling Playset, please hold.");
+			PlaysetManager.RegisterEU5Playset(
+				Path.Combine(gameDocsDirectory, "playsets.json"),
+				playsetName,
+				destModFolder,
+				overwritePlayset: true);
+			return;
+		}
+
 		try {
 			using var dbContext = TargetDbManager.GetLauncherDbContext(config);
 			if (dbContext is null) {
@@ -181,7 +193,6 @@ internal sealed class ModCopier(Config config) {
 				return;
 			}
 
-			string playsetName = $"{config.Name}: {targetModName}";
 			var dateTimeOffset = new DateTimeOffset(DateTime.UtcNow);
 			string unixTimeMilliSeconds = dateTimeOffset.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture);
 

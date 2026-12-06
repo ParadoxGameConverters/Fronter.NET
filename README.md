@@ -68,6 +68,8 @@ searchPathType:
 -   windowsUsersFolder - looks in $USERHOMEDIR$\Documents folder
 -   direct - copies over an absolute path from searchPath
 
+Some games (EU5) don't create their `mod` folder in Documents until a mod is installed. When a `targetGameModPath` folder can't be found but the game's documents folder exists, the folder is created automatically.
+
 mandatory:
 -   true - path will be checked and converter won't run without it.
 
