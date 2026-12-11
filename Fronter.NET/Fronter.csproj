@@ -62,7 +62,7 @@
         <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
         <PackageReference Include="ReactiveUI.Avalonia" Version="12.1.9" />
         <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
-        <PackageReference Include="AWSSDK.S3" Version="4.1.4.2" />
+        <PackageReference Include="AWSSDK.S3" Version="4.1.4.3" />
         <PackageReference Include="DynamicData" Version="9.5.0" />
         <PackageReference Include="MessageBox.Avalonia" Version="12.1.0" />
         <PackageReference Include="MessageBox.Avalonia.Markdown" Version="4.1.0" />
