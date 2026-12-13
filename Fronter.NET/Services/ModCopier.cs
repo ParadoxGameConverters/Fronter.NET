@@ -333,7 +333,7 @@ internal sealed class ModCopier(Config config) {
 		}
 
 		var parser = new Parser();
-		parser.RegisterRegex(CommonRegexes.String, (reader, modName) => {
+		parser.RegisterRegex(CommonRegexes.QuotedString, (reader, modName) => {
 			var normalizedModName = NormalizePlaysetInfoString(modName);
 			var modPath = NormalizePlaysetInfoString(reader.GetStringOfItem().ToString());
 			toReturn.Add(normalizedModName, modPath);
