@@ -1,4 +1,4 @@
-name: Test
+name: Build and test
 
 on:
   push:
@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test_and_check_coverage:
+  build_test_and_check_coverage:
     runs-on: [self-hosted, linux]
     steps:
     - uses: actions/checkout@v7
@@ -55,6 +55,14 @@ jobs:
           echo "dotnet was not found in the expected installation locations." >&2
           exit 1
         fi
+    - name: "Build"
+      uses: ./.github/actions/build_frontend
+      with:
+        fronter_dir: .
+        release_dir: Publish
+        build_ConverterFrontend: true
+        self_contained: true
+        build_updater: true
     - name: "Build tests"
       working-directory: Fronter.NET.Tests
       shell: pwsh
@@ -84,7 +92,7 @@ jobs:
         github-token: ${{ secrets.GITHUB_TOKEN }}
         path-to-lcov: ${{ steps.coverage_report.outputs.path }}
 
-  test:
+  build_and_test:
     strategy:
       matrix:
         os: [[self-hosted, windows], macos-latest]
@@ -131,6 +139,14 @@ jobs:
           echo "dotnet was not found in the expected installation locations." >&2
           exit 1
         fi
+    - name: "Build"
+      uses: ./.github/actions/build_frontend
+      with:
+        fronter_dir: .
+        release_dir: Publish
+        build_ConverterFrontend: true
+        self_contained: true
+        build_updater: true
     - name: "Build tests"
       working-directory: Fronter.NET.Tests
       run: |

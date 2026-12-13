@@ -9,4 +9,5 @@ Release/
 BenchmarkDotNet.Artifacts/
 Fronter.NET.sln.DotSettings.user
 /Fronter.NET.Tests/TestResults
+AGENTS.md
 
