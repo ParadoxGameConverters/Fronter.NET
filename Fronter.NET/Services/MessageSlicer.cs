@@ -95,32 +95,34 @@ internal static class MessageSlicer {
     private static bool IsTimestamp(ReadOnlySpan<char> s) {
         // Fast check for format: yyyy-MM-dd HH:mm:ss (length 19)
         if (s.Length != 19) return false;
+        return HasDatePart(s) && HasTimePart(s);
+    }
 
-        static bool IsDigit(char c) => (uint)(c - '0') <= 9u;
+    private static bool HasDatePart(ReadOnlySpan<char> s) {
+        return FourDigits(s[0], s[1], s[2], s[3])
+            && s[4] == '-'
+            && TwoDigits(s[5], s[6])
+            && s[7] == '-'
+            && TwoDigits(s[8], s[9]);
+    }
 
-        // yyyy
-        if (!IsDigit(s[0]) || !IsDigit(s[1]) || !IsDigit(s[2]) || !IsDigit(s[3])) return false;
-        // -
-        if (s[4] != '-') return false;
-        // MM
-        if (!IsDigit(s[5]) || !IsDigit(s[6])) return false;
-        // -
-        if (s[7] != '-') return false;
-        // dd
-        if (!IsDigit(s[8]) || !IsDigit(s[9])) return false;
-        // space
-        if (s[10] != ' ') return false;
-        // HH
-        if (!IsDigit(s[11]) || !IsDigit(s[12])) return false;
-        // :
-        if (s[13] != ':') return false;
-        // mm
-        if (!IsDigit(s[14]) || !IsDigit(s[15])) return false;
-        // :
-        if (s[16] != ':') return false;
-        // ss
-        if (!IsDigit(s[17]) || !IsDigit(s[18])) return false;
+    private static bool HasTimePart(ReadOnlySpan<char> s) {
+        return s[10] == ' '
+            && TwoDigits(s[11], s[12])
+            && s[13] == ':'
+            && TwoDigits(s[14], s[15])
+            && s[16] == ':'
+            && TwoDigits(s[17], s[18]);
+    }
 
-        return true;
+    private static bool FourDigits(char a, char b, char c, char d) {
+        return (uint)(a - '0') <= 9u
+            && (uint)(b - '0') <= 9u
+            && (uint)(c - '0') <= 9u
+            && (uint)(d - '0') <= 9u;
+    }
+
+    private static bool TwoDigits(char a, char b) {
+        return (uint)(a - '0') <= 9u && (uint)(b - '0') <= 9u;
     }
 }

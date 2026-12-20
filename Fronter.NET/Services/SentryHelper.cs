@@ -66,9 +66,10 @@ internal sealed class SentryHelper {
 		Logger.Debug("Sentry initialized.");
 	}
 
+#pragma warning disable CA1822 // Mark members as static
 	public void AddBreadcrumb(string text) => SentrySdk.AddBreadcrumb(text);
-
 	public void AddAttachment(string filePath) => SentrySdk.ConfigureScope(scope => scope.AddAttachment(filePath));
+#pragma warning restore CA1822 // Mark members as static
 
 	public void SendMessageToSentry(int processExitCode) {
 		LogLine? error = GetFirstErrorLogLineFromGrid();
@@ -87,10 +88,10 @@ internal sealed class SentryHelper {
 
 	private static LogLine? GetFirstErrorLogLineFromGrid() {
 		var gridAppender = LogManager.GetRepository().GetAppenders()
-			.First(a => string.Equals(a.Name, "grid", StringComparison.OrdinalIgnoreCase));
+			.First(static a => string.Equals(a.Name, "grid", StringComparison.OrdinalIgnoreCase));
 		if (gridAppender is LogGridAppender logGridAppender) {
 			return logGridAppender.LogLines
-				.FirstOrDefault(l => l.Level is not null && l.Level >= Level.Error);
+				.FirstOrDefault(static l => l.Level is not null && l.Level >= Level.Error);
 		}
 		return null;
 	}
