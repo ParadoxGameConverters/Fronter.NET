@@ -94,33 +94,20 @@ internal static class MessageSlicer {
 
     private static bool IsTimestamp(ReadOnlySpan<char> s) {
         // Fast check for format: yyyy-MM-dd HH:mm:ss (length 19)
-        if (s.Length != 19) return false;
+        const string template = "0000-00-00 00:00:00";
+        if (s.Length != template.Length) return false;
 
-        static bool IsDigit(char c) => (uint)(c - '0') <= 9u;
-
-        // yyyy
-        if (!IsDigit(s[0]) || !IsDigit(s[1]) || !IsDigit(s[2]) || !IsDigit(s[3])) return false;
-        // -
-        if (s[4] != '-') return false;
-        // MM
-        if (!IsDigit(s[5]) || !IsDigit(s[6])) return false;
-        // -
-        if (s[7] != '-') return false;
-        // dd
-        if (!IsDigit(s[8]) || !IsDigit(s[9])) return false;
-        // space
-        if (s[10] != ' ') return false;
-        // HH
-        if (!IsDigit(s[11]) || !IsDigit(s[12])) return false;
-        // :
-        if (s[13] != ':') return false;
-        // mm
-        if (!IsDigit(s[14]) || !IsDigit(s[15])) return false;
-        // :
-        if (s[16] != ':') return false;
-        // ss
-        if (!IsDigit(s[17]) || !IsDigit(s[18])) return false;
+        for (int i = 0; i < template.Length; i++) {
+            char expected = template[i];
+            if (expected == '0') {
+                if (!IsDigit(s[i])) return false;
+            } else if (s[i] != expected) {
+                return false;
+            }
+        }
 
         return true;
     }
+
+    private static bool IsDigit(char c) => (uint)(c - '0') <= 9u;
 }

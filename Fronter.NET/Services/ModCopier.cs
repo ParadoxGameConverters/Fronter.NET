@@ -17,25 +17,10 @@ internal sealed class ModCopier(Config config) {
 
 	public bool CopyMod() {
 		logger.Notice("Mod Copying Started.");
-		var converterFolder = config.ConverterFolder;
-		if (!Directory.Exists(converterFolder)) {
-			logger.Error("Copy failed - where is the converter?");
+		if (!TryGetOutputFolder(out string outputFolder)) {
 			return false;
 		}
-
-		var outputFolder = Path.Combine(converterFolder, "output");
-		if (!Directory.Exists(outputFolder)) {
-			logger.Error("Copy failed - where is the converter's output folder?");
-			return false;
-		}
-
-		string? destModsFolder = config.TargetGameModsPath;
-		if (destModsFolder is null) {
-			logger.Error("Copy failed - Target Folder isn't loaded!");
-			return false;
-		}
-		if (!Directory.Exists(destModsFolder)) {
-			logger.Error("Copy failed - Target Folder does not exist!");
+		if (!TryGetTargetModsFolder(out string destModsFolder)) {
 			return false;
 		}
 		string? targetModName = DetermineTargetModName();
@@ -70,6 +55,40 @@ internal sealed class ModCopier(Config config) {
 
 		SetUpPlayset(destModsFolder, targetModName, destModFolderPath);
 
+		return true;
+	}
+
+	private bool TryGetOutputFolder(out string outputFolder) {
+		var converterFolder = config.ConverterFolder;
+		if (!Directory.Exists(converterFolder)) {
+			logger.Error("Copy failed - where is the converter?");
+			outputFolder = string.Empty;
+			return false;
+		}
+
+		outputFolder = Path.Combine(converterFolder, "output");
+		if (!Directory.Exists(outputFolder)) {
+			logger.Error("Copy failed - where is the converter's output folder?");
+			return false;
+		}
+
+		return true;
+	}
+
+	private bool TryGetTargetModsFolder(out string destModsFolder) {
+		string? targetModsFolder = config.TargetGameModsPath;
+		if (targetModsFolder is null) {
+			logger.Error("Copy failed - Target Folder isn't loaded!");
+			destModsFolder = string.Empty;
+			return false;
+		}
+		if (!Directory.Exists(targetModsFolder)) {
+			logger.Error("Copy failed - Target Folder does not exist!");
+			destModsFolder = string.Empty;
+			return false;
+		}
+
+		destModsFolder = targetModsFolder;
 		return true;
 	}
 
