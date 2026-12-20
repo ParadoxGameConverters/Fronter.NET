@@ -27,7 +27,7 @@ internal sealed class TargetPlaysetPickerViewModel : ViewModelBase {
 		config.AutoLocatedPlaysets.ToObservableChangeSet()
 			.ToCollection()
 			.Subscribe(playsets => {
-				TargetPlaysetsWithBlank = new(new Playset?[] { null }.Concat(playsets));
+				TargetPlaysetsWithBlank = [with(new Playset?[] { null }.Concat(playsets))];
 			});
 
 		if (!config.TargetPlaysetSelectionEnabled) {
@@ -55,7 +55,7 @@ internal sealed class TargetPlaysetPickerViewModel : ViewModelBase {
 			if (value is null) {
 				logger.Info("Unset the target playset.");
 			} else {
-				logger.Info("Set the target playset to \"" + value.Name + "\".");
+				logger.Info($"Set the target playset to \"{value.Name}\".");
 			}
 		}
 	}

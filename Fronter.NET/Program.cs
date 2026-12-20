@@ -17,5 +17,5 @@ internal static class Program {
 		=> AppBuilder.Configure<App>()
 			.UsePlatformDetect()
 			.LogToTrace()
-			.UseReactiveUI(_ => { });
+			.UseReactiveUI(static _ => { });
 }
