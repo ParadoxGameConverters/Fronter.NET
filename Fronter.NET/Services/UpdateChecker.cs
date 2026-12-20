@@ -350,7 +350,7 @@ internal static class UpdateChecker {
 				continue;
 			}
 
-			assetName = assetName.ToLower();
+			assetName = assetName.ToLowerInvariant();
 			var extension = CommonFunctions.GetExtension(assetName);
 			if (extension is not "zip" and not "tgz" and not "exe") {
 				continue;

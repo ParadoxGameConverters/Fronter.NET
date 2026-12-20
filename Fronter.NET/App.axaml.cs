@@ -36,6 +36,7 @@ internal sealed class App : Application {
 
 			var mainWindowViewModel = new MainWindowViewModel(window.FindControl<DataGrid>("LogGrid")!);
 			window.DataContext = mainWindowViewModel;
+			window.Closed += (sender, args) => mainWindowViewModel.Dispose();
 
 			desktop.MainWindow.Opened += (sender, args) => _ = TranslationSource.Instance.StartDeferredTranslationsLoad();
 			desktop.MainWindow.Opened += (sender, args) => mainWindowViewModel.Config.ApplyDeferredPlaysetAutoLocation();
@@ -91,6 +92,9 @@ internal sealed class App : Application {
 						app.RequestedThemeVariant = ThemeVariant.Dark;
 					}
 
+					break;
+				default:
+					logger.Warn($"Unknown theme \"{themeName}\".");
 					break;
 			}
 		});
