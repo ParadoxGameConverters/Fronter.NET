@@ -74,9 +74,9 @@ internal sealed class ConverterLauncher {
 
 		try {
 			await process.WaitForExitAsync(cancellationToken);
-		} catch (OperationCanceledException) {
+		} catch (OperationCanceledException e) {
 			// propagate as TaskCanceledException for callers who expect it
-			throw new TaskCanceledException("Converter launch cancelled");
+			throw new TaskCanceledException("Converter launch cancelled", e);
 		}
 
 		timer.Stop();
