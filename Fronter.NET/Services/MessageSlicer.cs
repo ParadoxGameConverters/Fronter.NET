@@ -94,20 +94,35 @@ internal static class MessageSlicer {
 
     private static bool IsTimestamp(ReadOnlySpan<char> s) {
         // Fast check for format: yyyy-MM-dd HH:mm:ss (length 19)
-        const string template = "0000-00-00 00:00:00";
-        if (s.Length != template.Length) return false;
-
-        for (int i = 0; i < template.Length; i++) {
-            char expected = template[i];
-            if (expected == '0') {
-                if (!IsDigit(s[i])) return false;
-            } else if (s[i] != expected) {
-                return false;
-            }
-        }
-
-        return true;
+        if (s.Length != 19) return false;
+        return HasDatePart(s) && HasTimePart(s);
     }
 
-    private static bool IsDigit(char c) => (uint)(c - '0') <= 9u;
+    private static bool HasDatePart(ReadOnlySpan<char> s) {
+        return FourDigits(s[0], s[1], s[2], s[3])
+            && s[4] == '-'
+            && TwoDigits(s[5], s[6])
+            && s[7] == '-'
+            && TwoDigits(s[8], s[9]);
+    }
+
+    private static bool HasTimePart(ReadOnlySpan<char> s) {
+        return s[10] == ' '
+            && TwoDigits(s[11], s[12])
+            && s[13] == ':'
+            && TwoDigits(s[14], s[15])
+            && s[16] == ':'
+            && TwoDigits(s[17], s[18]);
+    }
+
+    private static bool FourDigits(char a, char b, char c, char d) {
+        return (uint)(a - '0') <= 9u
+            && (uint)(b - '0') <= 9u
+            && (uint)(c - '0') <= 9u
+            && (uint)(d - '0') <= 9u;
+    }
+
+    private static bool TwoDigits(char a, char b) {
+        return (uint)(a - '0') <= 9u && (uint)(b - '0') <= 9u;
+    }
 }
