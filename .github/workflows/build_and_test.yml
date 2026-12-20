@@ -6,6 +6,9 @@ on:
       - main
   pull_request:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
@@ -87,7 +90,8 @@ jobs:
 
         "path=$coverageFile" >> $env:GITHUB_OUTPUT
     - name: Publish coverage report to coveralls.io
-      uses: coverallsapp/github-action@master
+      # Pinned to the commit of tag v2.3.8 for an immutable reference.
+      uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329
       with:
         github-token: ${{ secrets.GITHUB_TOKEN }}
         path-to-lcov: ${{ steps.coverage_report.outputs.path }}

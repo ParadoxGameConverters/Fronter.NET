@@ -29,7 +29,7 @@ using System.Threading.Tasks;
 namespace Fronter.ViewModels;
 
 [SuppressMessage("ReSharper", "MemberCanBeMadeStatic.Global")]
-internal sealed class MainWindowViewModel : ViewModelBase {
+internal sealed class MainWindowViewModel : ViewModelBase, IDisposable {
 	private static readonly ILog logger = LogManager.GetLogger("Frontend");
 	private readonly TranslationSource loc = TranslationSource.Instance;
 	public IEnumerable<MenuItemViewModel> LanguageMenuItems => loc.LoadedLanguages
@@ -358,10 +358,22 @@ internal sealed class MainWindowViewModel : ViewModelBase {
 
 	public void CancelConversion() {
 		// User requested cancellation.  Signal the running launch and reset UI state.
-		conversionCts?.Cancel();
-		conversionCts?.Dispose();
-		conversionCts = null;
+		CancelAndDisposeConversionCts();
 		ConvertButtonEnabled = true;
+	}
+
+	public void Dispose() {
+		CancelAndDisposeConversionCts();
+	}
+
+	private void CancelAndDisposeConversionCts() {
+		var cts = conversionCts;
+		conversionCts = null;
+		if (cts is null) {
+			return;
+		}
+		cts.Cancel();
+		cts.Dispose();
 	}
 
 #pragma warning disable CA1822
