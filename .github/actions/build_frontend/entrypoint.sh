@@ -57,17 +57,20 @@ then
   printf "\nBuilding updater...\n"
 
   cd "${FRONTER_DIR}/Updater"
-  python3 -m venv venv
+  # --clear: self-hosted runners keep the workspace, a stale venv can hold
+  # another Python's executables. Inside the venv use "python": Windows venvs
+  # have no python3.exe, so "python3" would run the system interpreter.
+  python3 -m venv --clear venv
   if [ "$RUNNER_OS" == "Windows" ]; then
     source venv/Scripts/activate
   else
     source venv/bin/activate
   fi
-  python3 -m pip install --upgrade "pip<25.3" "pip-tools==7.4.0"
-  python3 -m piptools compile -o requirements.txt pyproject.toml
+  python -m pip install --upgrade "pip<25.3" "pip-tools==7.4.0"
+  python -m piptools compile -o requirements.txt pyproject.toml
 
-  python3 -m pip install -r requirements.txt
-  python3 -m PyInstaller --onefile --icon=updater.ico updater.py
+  python -m pip install -r requirements.txt
+  python -m PyInstaller --onefile --icon=updater.ico updater.py
   mkdir -p "${GITHUB_WORKSPACE}/${RELEASE_DIR}/Updater"
   mv dist/* "${GITHUB_WORKSPACE}/${RELEASE_DIR}/Updater/"
 
